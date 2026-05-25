@@ -54,6 +54,13 @@ export interface Note {
   updatedAt: string;
 }
 
+export interface BluetoothDevice {
+  id: string;
+  name: string; // The customizable name
+  originalName: string; // The actual name from the device
+  deviceId: string; // The ID from Web Bluetooth API if available
+}
+
 // LocalStorage Keys
 const KEYS = {
   TASKS: 'focoflow_tasks',
@@ -62,6 +69,7 @@ const KEYS = {
   LINKS: 'focoflow_links',
   REMINDERS: 'focoflow_reminders',
   NOTES: 'focoflow_notes',
+  BLUETOOTH_DEVICES: 'focoflow_bluetooth_devices',
   DISABLE_SEEDING: 'focoflow_disable_seeding'
 };
 
@@ -161,6 +169,38 @@ function saveLocalData<T>(key: string, data: T[]): void {
   localStorage.setItem(key, JSON.stringify(data));
   // Dispatch a global storage modification event for live updating across tabs/renders
   window.dispatchEvent(new CustomEvent('focoflow_data_updated', { detail: { key } }));
+}
+
+// Bluetooth Management
+export function getBluetoothDevices(): BluetoothDevice[] {
+    return getLocalData<BluetoothDevice>(KEYS.BLUETOOTH_DEVICES);
+}
+
+export function addBluetoothDevice(name: string, originalName: string, deviceId: string): BluetoothDevice {
+    const devices = getLocalData<BluetoothDevice>(KEYS.BLUETOOTH_DEVICES);
+    const newDevice: BluetoothDevice = {
+        id: `bt_${Date.now()}`,
+        name,
+        originalName,
+        deviceId
+    };
+    devices.push(newDevice);
+    saveLocalData(KEYS.BLUETOOTH_DEVICES, devices);
+    return newDevice;
+}
+
+export function updateBluetoothDeviceName(id: string, newName: string): void {
+    const devices = getLocalData<BluetoothDevice>(KEYS.BLUETOOTH_DEVICES);
+    const index = devices.findIndex(d => d.id === id);
+    if (index !== -1) {
+        devices[index].name = newName;
+        saveLocalData(KEYS.BLUETOOTH_DEVICES, devices);
+    }
+}
+
+export function deleteBluetoothDevice(id: string): void {
+    const devices = getLocalData<BluetoothDevice>(KEYS.BLUETOOTH_DEVICES).filter(d => d.id !== id);
+    saveLocalData(KEYS.BLUETOOTH_DEVICES, devices);
 }
 
 // MUTATION ENDPOINTS (to make our cyberpunk workstation fully operational)

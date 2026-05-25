@@ -1852,6 +1852,27 @@ export const App: React.FC<AppProps> = ({ user, initialUserData, onApplyTheme })
     setShowOutputSelector(false);
   }, []);
 
+  const handleRealBluetoothConnect = useCallback(async () => {
+    try {
+      if (!(navigator as any).bluetooth) {
+        alert("Seu navegador não suporta a API Web Bluetooth. Use Chrome ou Edge (desktop).");
+        return;
+      }
+      const device = await (navigator as any).bluetooth.requestDevice({
+        acceptAllDevices: true
+      });
+      alert(`Pareado com sucesso via Web Bluetooth: ${device.name || 'Dispositivo Desconhecido'}`);
+    } catch (error: any) {
+      console.error(error);
+      const errorMessage = error?.message || "";
+      if (errorMessage.includes("Bluetooth adapter not available")) {
+          alert("Adaptador Bluetooth não encontrado ou não disponível neste dispositivo.");
+      } else {
+          alert(`Falha ao conectar Bluetooth: ${errorMessage || "Cancelado pelo usuário."}`);
+      }
+    }
+  }, []);
+
   const stopScreenSharing = useCallback(() => {
     if (screenStreamRef.current) {
       screenStreamRef.current.getTracks().forEach(track => track.stop());
@@ -3003,7 +3024,7 @@ export const App: React.FC<AppProps> = ({ user, initialUserData, onApplyTheme })
               setIsMicPermissionDenied(true);
               setErrorMessage("Permissão de microfone negada pelo navegador.");
           } else {
-              setErrorMessage("Não foi possível acessar o microfone.");
+              setErrorMessage(`Não foi possível acessar o microfone. Detalhes: ${error?.message || error?.name || error}`);
           }
           setIsMicLoading(false);
           setIsMicActive(false);
@@ -3345,6 +3366,7 @@ export const App: React.FC<AppProps> = ({ user, initialUserData, onApplyTheme })
               onFocoFlowClick={() => setIsFocoFlowDashboardOpen(true)}
               onCardShowToggle={() => setIsAgentsModalOpen(true)}
               onBluetoothConnect={handleBluetoothConnect}
+              onRealBluetoothConnect={handleRealBluetoothConnect}
               onExit={handleLogout}
               lastAssistantMessage={activeMessages.filter(m => m.role === 'model').slice(-1)[0]?.text}
               audioAnalyserRef={audioAnalyserRef}
@@ -3442,6 +3464,7 @@ export const App: React.FC<AppProps> = ({ user, initialUserData, onApplyTheme })
           setCustomThemeColor={setCustomThemeColor}
           onApplyTheme={onApplyTheme}
           onBluetoothConnect={handleBluetoothConnect}
+          onRealBluetoothConnect={handleRealBluetoothConnect}
           availableAudioOutputs={availableAudioOutputs}
           onSelectAudioOutput={handleSelectAudioOutput}
 

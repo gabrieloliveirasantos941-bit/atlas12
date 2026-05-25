@@ -23,6 +23,7 @@ import {
 import { FinanceDashboard } from './FinanceDashboard';
 import { FocoFlowTabContent } from './FocoFlowTabContent';
 import { AdvancedReports } from '../components/AdvancedReports';
+import { BluetoothPanel } from './BluetoothPanel';
 import { AIAssistant } from './AIAssistant';
 import { 
     getFinancialSummary, 
@@ -42,7 +43,7 @@ interface FocoFlowDashboardProps {
 }
 
 const TAB_EMOJIS: Record<string, string> = {
-    ai_assistant: '🧠',
+    bluetooth_manager: '🔵',
     tasks: '📝',
     advanced_reports: '📊',
     finances: '💰',
@@ -63,11 +64,11 @@ export const TAB_THEMES: Record<string, {
     glow: string;
     overlay: string;
 }> = {
-    ai_assistant: {
-        primary: '#A855F7', // Electric Purple
-        primaryRgb: '168, 85, 247',
-        glow: 'rgba(168, 85, 247, 0.4)',
-        overlay: 'rgba(168, 85, 247, 0.05)'
+    bluetooth_manager: {
+        primary: '#3B82F6', // Blue
+        primaryRgb: '59, 130, 246',
+        glow: 'rgba(59, 130, 246, 0.4)',
+        overlay: 'rgba(59, 130, 246, 0.05)'
     },
     tasks: {
         primary: '#6366F1', // Indigo Focus
@@ -449,7 +450,7 @@ const FocoFlowDashboard: React.FC<FocoFlowDashboardProps> = ({
                             </div>
 
                 <div className="flex-1 px-4 overflow-y-auto custom-scrollbar">
-                    <NavItem active={activeTab === 'ai_assistant'} label="Núcleo da Memória" onClick={() => setActiveTab('ai_assistant')} tabKey="ai_assistant" />
+                    <NavItem active={activeTab === 'bluetooth_manager'} label="Bluetooth" onClick={() => setActiveTab('bluetooth_manager')} tabKey="bluetooth_manager" />
                     <NavItem active={activeTab === 'tasks'} label="Fluxo de Tarefas" onClick={() => setActiveTab('tasks')} tabKey="tasks" />
                     <NavItem active={activeTab === 'advanced_reports'} label="Relatórios Pro" onClick={() => setActiveTab('advanced_reports')} tabKey="advanced_reports" />
                     <NavItem active={activeTab === 'finances'} label="Centro Financeiro" onClick={() => setActiveTab('finances')} tabKey="finances" />
@@ -538,7 +539,7 @@ const FocoFlowDashboard: React.FC<FocoFlowDashboardProps> = ({
                                 />
                                 
                                 <div className="flex-1 p-6 md:p-10 overflow-auto custom-scrollbar">
-                                    {activeTab === 'ai_assistant' && <AIAssistant userId={userId} theme={activeTheme} />}
+                                    {activeTab === 'bluetooth_manager' && <BluetoothPanel userId={userId} />}
                                     {activeTab === 'finances' && (
                                         <FinanceDashboard 
                                             summary={financeSummary} 

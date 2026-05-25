@@ -46,6 +46,7 @@ interface ImmersiveHUDProps {
     messages?: any[];
     videoRef?: React.RefObject<HTMLVideoElement | null>;
     onBluetoothConnect?: () => void;
+    onRealBluetoothConnect?: () => void;
 }
 
 const Scanlines: React.FC<{ isResting: boolean }> = ({ isResting }) => (
@@ -128,7 +129,8 @@ const ImmersiveHUD: React.FC<ImmersiveHUDProps> = React.memo(({
     onFocoFlowClick,
     messages,
     videoRef,
-    onBluetoothConnect
+    onBluetoothConnect,
+    onRealBluetoothConnect
 }) => {
     const [fps, setFps] = useState(60);
     const [latency, setLatency] = useState(12);
@@ -402,7 +404,7 @@ const ImmersiveHUD: React.FC<ImmersiveHUDProps> = React.memo(({
             {/* Bottom Center: Controls */}
             <div className="absolute bottom-10 left-1/2 -translate-x-1/2 pointer-events-auto z-50">
                 <div className="relative flex flex-col items-center">
-                    <div className="flex items-center justify-center gap-3 glass-morphism p-3 rounded-none border border-white/10 backdrop-blur-3xl shadow-2xl">
+                    <div className="flex items-center justify-center gap-3 glass-morphism p-3 rounded-none border border-white/10 backdrop-blur-3xl shadow-2xl" style={{ height: '70.1493px' }}>
                         <div className="relative">
                             {isMicActive && (
                                 <div className="absolute -top-8 left-1/2 -translate-x-1/2 pointer-events-none">
@@ -431,11 +433,6 @@ const ImmersiveHUD: React.FC<ImmersiveHUDProps> = React.memo(({
                             active={isScreenSharing}
                             onClick={onScreenToggle}
                             color={isScreenSharing ? 'cyan' : 'gray'}
-                        />
-                        <ActionButton 
-                            icon={<Headphones size={20} />} 
-                            label="ÁUDIO OUT" 
-                            onClick={onBluetoothConnect || (() => {})}
                         />
                         <div className="w-[1px] h-8 bg-white/10 mx-1" />
                         <ActionButton 

@@ -17,7 +17,8 @@ import {
     AlertCircle,
     CreditCard,
     Cpu,
-    LogOut
+    LogOut,
+    ExternalLink
 } from 'lucide-react';
 
 interface SettingsModalProps {
@@ -51,6 +52,7 @@ interface SettingsModalProps {
     isElevatedThinking?: boolean;
     setIsElevatedThinking?: (val: boolean) => void;
     onBluetoothConnect?: () => void;
+    onRealBluetoothConnect?: () => void;
     availableAudioOutputs?: MediaDeviceInfo[];
     onSelectAudioOutput?: (deviceId: string, label: string) => void;
 }
@@ -68,6 +70,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
     onApplyTheme,
     onOpenFocoFlow,
     onBluetoothConnect,
+    onRealBluetoothConnect,
     availableAudioOutputs,
     onSelectAudioOutput,
 }) => {
@@ -82,6 +85,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
 
     const [localTheme, setLocalTheme] = useState(theme || 'dark');
     const [alarmSound, setAlarmSound] = useState('som1');
+    const [apiKey, setApiKey] = useState('');
 
     // Load additional settings from localStorage
     useEffect(() => {
@@ -95,6 +99,11 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
             } catch (e) {
                 console.error("Error loading atlasSettings:", e);
             }
+        }
+        
+        const savedApiKey = localStorage.getItem('userGideonApiKey');
+        if (savedApiKey) {
+            setApiKey(savedApiKey);
         }
     }, [isOpen]);
 
@@ -121,6 +130,12 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
 
         // Save to localStorage
         localStorage.setItem("atlasSettings", JSON.stringify(settings));
+
+        if (apiKey) {
+            localStorage.setItem("userGideonApiKey", apiKey.trim());
+        } else {
+            localStorage.removeItem("userGideonApiKey");
+        }
 
         // Sync with App state and Firestore if applicable
         setAssistantCustomName(localAssistantName);
@@ -357,6 +372,20 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                                                                          MUDAR SAÍDA
                                                                      </button>
                                                                  )}
+                                                             </div>
+                                                         )}
+
+                                                         {onRealBluetoothConnect && (
+                                                             <div className="flex items-center justify-between group">
+                                                                 <div className="space-y-1 pr-4">
+                                                                     <h4 className="text-xs font-black text-white group-hover:text-cyan-400 transition-colors uppercase tracking-tight flex items-center gap-2">
+                                                                         <span className="text-blue-400">●</span> PAREAMENTO BLUETOOTH
+                                                                     </h4>
+                                                                     <p className="text-[10px] text-white/30 font-medium">Parear com dispositivos Bluetooth (BLE).</p>
+                                                                 </div>
+                                                                 <button onClick={onRealBluetoothConnect} className="px-4 py-2 bg-blue-500/10 border border-blue-500/30 text-blue-400 text-xs font-bold rounded-none hover:bg-blue-500/20 transition-colors whitespace-nowrap">
+                                                                     PAREAR
+                                                                 </button>
                                                              </div>
                                                          )}
                                                      </div>
@@ -678,7 +707,54 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                                 </motion.div>
                             )}
 
-                            {activeTab !== 'geral' && activeTab !== 'foco' && activeTab !== 'notificacoes' && activeTab !== 'sobre' && activeTab !== 'perfil' && (
+                            {activeTab === 'seguranca' && (
+                                <motion.div
+                                    key="seguranca"
+                                    initial={{ opacity: 0, x: 20 }}
+                                    animate={{ opacity: 1, x: 0 }}
+                                    exit={{ opacity: 0, x: -20 }}
+                                    className="space-y-12"
+                                >
+                                    <section>
+                                        <div className="flex items-center gap-3 mb-6">
+                                            <div className="p-2 bg-blue-500/10 rounded-lg">
+                                                <Shield className="text-blue-400" size={24} />
+                                            </div>
+                                            <div>
+                                                <h3 className="text-lg font-black text-white tracking-widest uppercase">Segurança e Acesso</h3>
+                                                <p className="text-xs text-white/50 font-medium">Gerencie suas credenciais e chaves de API.</p>
+                                            </div>
+                                        </div>
+
+                                        <div className="space-y-6 bg-white/5 border border-white/5 p-6 rounded-2xl relative overflow-hidden group">
+                                            <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/5 rounded-full blur-3xl -mr-10 -mt-10 pointer-events-none group-hover:bg-blue-500/10 transition-colors" />
+                                            
+                                            <div className="space-y-4 relative z-10">
+                                                <div className="flex justify-between items-center">
+                                                    <label className="text-xs font-black text-white uppercase tracking-widest flex items-center gap-2">
+                                                        Chave API (Gemini)
+                                                    </label>
+                                                    <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noreferrer" className="text-[10px] uppercase font-bold text-blue-400 hover:text-blue-300 transition-colors tracking-wider flex items-center gap-1">
+                                                        Obter chave <ExternalLink size={10} />
+                                                    </a>
+                                                </div>
+                                                <input 
+                                                    type="password" 
+                                                    value={apiKey} 
+                                                    onChange={e => setApiKey(e.target.value)} 
+                                                    placeholder="Insira sua GEMINI_API_KEY (opcional)"
+                                                    className="w-full bg-[#030509] border border-white/10 text-blue-100 text-sm rounded-xl p-4 focus:outline-none focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/50 transition-all font-mono"
+                                                />
+                                                <p className="text-xs text-white/40 font-medium leading-relaxed">
+                                                    Se você exceder os limites gratuitos da sua API ou se quiser usar uma chave própria para comunicação com o LLM (Gemini), insira-a aqui. Ela ficará armazenada apenas no <strong>seu navegador</strong> (localStorage) e não será enviada para o banco de dados.
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </section>
+                                </motion.div>
+                            )}
+
+                            {activeTab !== 'geral' && activeTab !== 'foco' && activeTab !== 'seguranca' && activeTab !== 'notificacoes' && activeTab !== 'sobre' && activeTab !== 'perfil' && (
                                 <motion.div
                                     key="fallback"
                                     initial={{ opacity: 0 }}

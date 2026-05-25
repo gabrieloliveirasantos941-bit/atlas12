@@ -14,7 +14,21 @@ const getApiKey = (): string => {
     const userKey = localStorage.getItem('userGideonApiKey');
     if (userKey && userKey.trim() !== '') return userKey;
   }
-  return process.env.API_KEY || process.env.GEMINI_API_KEY || "";
+  try {
+      if (typeof process !== 'undefined' && process.env) {
+          return process.env.API_KEY || process.env.GEMINI_API_KEY || "";
+      }
+  } catch (e) {
+      // Ignorar erro se process não existir (no navegador Vite)
+  }
+  try {
+      // Vite usa import.meta.env
+      if (import.meta && import.meta.env) {
+          return (import.meta.env as any).VITE_GEMINI_API_KEY || "";
+      }
+  } catch (e) {
+  }
+  return "";
 };
 
 export const validateApiKey = async (key: string): Promise<{ valid: boolean; message?: string }> => {
@@ -841,7 +855,11 @@ export const createLiveSession = async (
             systemInstruction: systemInstruction,
             responseModalities: [Modality.AUDIO],
             speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } },
-            tools,
+            /* @ts-ignore */
+            outputAudioTranscription: {}, 
+            /* @ts-ignore */
+            inputAudioTranscription: {},
+            tools, // tools was already there
         },
         callbacks: {
             onopen: () => {
@@ -849,6 +867,15 @@ export const createLiveSession = async (
                 callbacks.onOpen();
             },
             onmessage: async (message: LiveServerMessage) => {
+                console.log("Live API Message:", message);
+                
+                // Check for server errors or unknown responses
+                if ((message as any).serverError || (message as any).error) {
+                    console.error("ATLAS: Received Server Error from Gemini Live API:", message);
+                    callbacks.onError(new Error(JSON.stringify((message as any).serverError || (message as any).error)));
+                    return;
+                }
+
                 // Handle GoAway signal from server (session duration limit reached)
                 if ((message as any).goaway) {
                     console.warn("ATLAS: Received GoAway signal from Gemini Live API. Closing session gracefully.");
@@ -995,13 +1022,25 @@ export const createLiveSession = async (
         }
 
         try {
-            const stream = await navigator.mediaDevices.getUserMedia({ 
-                audio: {
-                    echoCancellation: true,
-                    noiseSuppression: true,
-                    autoGainControl: true
-                } 
-            });
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                throw new Error("API de captura de áudio não suportada neste navegador ou ambiente (requer HTTPS).");
+            }
+            let stream;
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ 
+                    audio: {
+                        echoCancellation: true,
+                        noiseSuppression: true,
+                        autoGainControl: true
+                    } 
+                });
+            } catch (constraintErr: any) {
+                console.warn("Falha ao obter áudio com processamento via constraints. Tentando sem constraints...", constraintErr);
+                if (constraintErr.name === 'NotAllowedError' || constraintErr.name === 'AbortError') {
+                    throw constraintErr; 
+                }
+                stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            }
             micStreamRef.current = stream;
             
             // Listen for track ended (e.g., mic unplugged or browser permission revoked)
@@ -1034,6 +1073,10 @@ export const createLiveSession = async (
             }
 
             scriptProcessor = inputCtx.createScriptProcessor(2048, 1, 1);
+            
+            // Create a silent gain node to prevent audio feedback
+            const silentGain = inputCtx.createGain();
+            silentGain.gain.value = 0;
             
             scriptProcessor.onaudioprocess = (e) => {
                 if (inputCtx.state === 'closed' || isSessionClosed) return;
@@ -1087,7 +1130,8 @@ export const createLiveSession = async (
             };
 
             micSource.connect(scriptProcessor);
-            scriptProcessor.connect(inputCtx.destination);
+            scriptProcessor.connect(silentGain);
+            silentGain.connect(inputCtx.destination);
         } catch (err) {
             console.error("Error starting microphone:", err);
             callbacks.onError(err as Error);
